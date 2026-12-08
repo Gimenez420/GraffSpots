@@ -1,27 +1,61 @@
-// Build script: reemplaza placeholders con variables de entorno de Vercel
-// Uso: node build.js
-// Vercel ejecuta esto automáticamente si está en package.json "buildCommand"
-
+// Simple build: concatena todos los módulos en un solo archivo IIFE
 const fs = require('fs');
 const path = require('path');
 
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://ofxuzfmoxagrgotsxapx.supabase.co';
-const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_ezSl5CVj1comKpLDCYvwuA_SwJk7xm4';
+const modules = [
+  'js/utils.js',
+  'js/state.js',
+  'js/supabase-client.js',
+  'js/spots.js',
+  'js/storage.js',
+  'js/markers.js',
+  'js/map.js',
+  'js/geolocation.js',
+  'js/images.js',
+  'js/image-viewer.js',
+  'js/ui.js',
+  'js/app.js'
+];
 
-const clientPath = path.join(__dirname, 'supabaseClient.js');
-let content = fs.readFileSync(clientPath, 'utf8');
+let code = '(function(){\n"use strict";\n\n';
 
-// Reemplazar placeholders
-content = content.replace(
-  /const SUPABASE_URL = '[^']*'/,
-  `const SUPABASE_URL = '${SUPABASE_URL}'`
-);
-content = content.replace(
-  /const SUPABASE_ANON_KEY = '[^']*'/,
-  `const SUPABASE_ANON_KEY = '${SUPABASE_ANON_KEY}'`
-);
+// Global error handler
+code += `window.addEventListener('error', function(e) {
+  console.error('Global error:', e.message, e.filename, e.lineno, e.colno);
+  var toast = document.getElementById('toast');
+  if (toast) {
+    toast.textContent = 'Error: ' + e.message;
+    toast.classList.add('show', 'error');
+  }
+});
 
-fs.writeFileSync(clientPath, content);
-console.log('✅ supabaseClient.js actualizado con variables de entorno');
-console.log('URL:', SUPABASE_URL);
-console.log('KEY:', SUPABASE_ANON_KEY.substring(0, 20) + '...');
+window.addEventListener('unhandledrejection', function(e) {
+  console.error('Unhandled rejection:', e.reason);
+  var toast = document.getElementById('toast');
+  if (toast) {
+    toast.textContent = 'Error: ' + e.reason;
+    toast.classList.add('show', 'error');
+  }
+});
+
+console.log('GraffSpots bundle loaded');
+`;
+
+for (const mod of modules) {
+  const content = fs.readFileSync(path.join(__dirname, mod), 'utf8');
+  // Remove all import/export statements (single and multi-line)
+  let cleaned = content
+    // Remove import statements (including multi-line)
+    .replace(/import\s+[\s\S]*?from\s+['"][^'"]*['"];?\s*/gm, '')
+    // Remove export statements
+    .replace(/^export\s+/gm, '')
+    .replace(/export\s+\{[\s\S]*?\}\s*;?\s*/gm, '')
+    // Remove default exports
+    .replace(/export\s+default\s+/gm, '');
+  code += '// ===== ' + mod + ' =====\n' + cleaned + '\n\n';
+}
+
+code += '})();\n';
+
+fs.writeFileSync(path.join(__dirname, 'app.bundle.js'), code);
+console.log('Build complete: app.bundle.js');

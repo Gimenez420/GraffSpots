@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#101210" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GraffSpots" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%23ff6bd6' width='100' height='100' rx='20'/><text x='50' y='68' font-size='50' text-anchor='middle' fill='%230d0614'>✳</text></svg>" />
+  <title>GraffSpots — Encuentra tu próxima pared</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/image-viewer.css" />
+</head>
+<body>
+<div class="app">
+  <main class="main">
+    <aside class="sidebar" id="sidebar">
+      <div class="side-head">
+        <div class="eyebrow">Tu mapa, tu escena</div>
+        <h1>Encuentra tu<br/>próxima pared.</h1>
+        <p>Spots compartidos por la comunidad local.</p>
+      </div>
+      <div class="filters">
+        <button class="filter-btn active" data-filter="todos">Todos <span class="count">00</span></button>
+        <button class="filter-btn" data-filter="completado">✓ Completado</button>
+        <button class="filter-btn" data-filter="afluencia">⚠ Afluencia</button>
+        <button class="filter-btn" data-filter="policias">👮 Policías</button>
+        <button class="filter-btn" data-filter="pendientes">Pendientes</button>
+      </div>
+      <div class="list-head"><span>Spots en el mapa</span><strong id="resultCount">Cargando…</strong></div>
+      <div class="spot-list" id="spotList"></div>
+    </aside>
+    <section class="map-wrap">
+      <div id="map" class="map" aria-label="Mapa interactivo de spots de grafiti"></div>
+      <div class="map-style-toggle" aria-label="Estilo del mapa">
+        <button id="satelliteMode" class="active">SATÉLITE</button>
+        <button id="streetMode">CALLES</button>
+      </div>
+      <div class="map-controls">
+        <button class="map-btn" id="locate" title="Centrar en mi ubicación">◎</button>
+      </div>
+      <div class="map-legend">
+        <div class="legend-item"><i class="dot me"></i> ESTÁS AQUÍ</div>
+        <div class="legend-item"><i class="dot completado"></i> COMPLETADO</div>
+        <div class="legend-item"><i class="dot afluencia"></i> MUCHA AFLUENCIA</div>
+        <div class="legend-item"><i class="dot policias"></i> POLICÍAS</div>
+      </div>
+    </section>
+  </main>
+</div>
+<button class="add-cta" id="addBtn" aria-label="Añadir spot">＋</button>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <form class="modal" id="spotForm">
+    <div class="modal-head">
+      <div>
+        <div class="eyebrow">Comparte la escena</div>
+        <h2>Añade un spot</h2>
+      </div>
+      <button type="button" class="close" id="closeModal" style="border:0;background:none;color:#9da195;font-size:22px">×</button>
+    </div>
+    <p>Marca su ubicación haciendo clic en el mapa y completa los detalles.</p>
+    <div class="field">
+      <label for="spotName">Nombre del spot</label>
+      <input id="spotName" name="name" placeholder="Ej. Muro bajo el puente" required maxlength="60" />
+    </div>
+    <div class="field">
+      <label for="spotAddress">Barrio o ubicación</label>
+      <input id="spotAddress" name="address" placeholder="Ej. Poblenou, Barcelona" required maxlength="100" />
+    </div>
+    <div class="checkbox-group">
+      <label class="checkbox-label completado"><input type="checkbox" id="spotCompletado" /> <span>✓ Ya hemos pintado aquí (completado)</span></label>
+      <label class="checkbox-label afluencia"><input type="checkbox" id="spotAfluencia" /> <span>⚠ Mucha afluencia de gente</span></label>
+      <label class="checkbox-label policias"><input type="checkbox" id="spotPolicias" /> <span>👮 Hay policías por la zona</span></label>
+    </div>
+    <div class="field">
+      <label for="spotImages">Fotos de la pieza (opcional)</label>
+      <div class="image-preview" id="imagePreview"></div>
+      <input type="file" id="spotImages" class="image-input" accept="image/*" multiple onchange="handleImageSelect(this)">
+      <button type="button" class="secondary" onclick="document.getElementById('spotImages').click()" style="width:100%;margin-top:8px">📷 Añadir fotos</button>
+      <p style="font-size:11px;color:var(--muted);margin:4px 0 0">Máx 5 imágenes. Se guardan como base64 en la BD.</p>
+    </div>
+    <div class="coords" id="coords">Aún no has marcado una ubicación en el mapa.</div>
+    <div class="modal-actions">
+      <button class="secondary" type="button" id="cancelModal">Cancelar</button>
+      <button class="submit" id="submitSpot" type="submit" disabled>＋ &nbsp; Publicar spot</button>
+    </div>
+  </form>
+</div>
+
+<div class="modal-backdrop" id="imageModalBackdrop">
+  <div class="image-modal" id="imageModal">
+    <div class="image-modal-head">
+      <h3 id="imageModalTitle">Spot</h3>
+      <div class="image-counter" id="imageCounter">1 / 1</div>
+      <button type="button" class="close" id="closeImageModal" style="border:0;background:none;color:#9da195;font-size:22px">×</button>
+    </div>
+    <div class="image-carousel" id="imageCarousel">
+      <button class="carousel-btn prev" id="carouselPrev" aria-label="Anterior">‹</button>
+      <div class="carousel-viewport">
+        <div class="carousel-track" id="carouselTrack"></div>
+      </div>
+      <button class="carousel-btn next" id="carouselNext" aria-label="Siguiente">›</button>
+    </div>
+    <div class="carousel-indicators" id="carouselIndicators"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&display=swap');
+
+:root{
+  --ink:#faf5ff;--muted:#b8a8d0;--bg:#0d0614;--panel:#1a1028;--line:#3d2e5c;
+  --pink:#ff6bd6;--pink-glow:#ff6bd6;--purple:#c084fc;--purple-deep:#7c3aed;
+  --blue:#a5b4fc;--red:#ff6b8a;--yellow:#fde047
+}
+
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;color:inherit;-webkit-tap-highlight-color:transparent}
+input,textarea{-webkit-appearance:none;border-radius:0}
