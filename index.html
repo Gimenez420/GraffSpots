@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#101210" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GraffSpots" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%23ff6bd6' width='100' height='100' rx='20'/><text x='50' y='68' font-size='50' text-anchor='middle' fill='%230d0614'>✳</text></svg>" />
+  <title>GraffSpots — Encuentra tu próxima pared</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&display=swap');
+    :root{--ink:#faf5ff;--muted:#b8a8d0;--bg:#0d0614;--panel:#1a1028;--line:#3d2e5c;--pink:#ff6bd6;--pink-glow:#ff6bd6;--purple:#c084fc;--purple-deep:#7c3aed;--blue:#a5b4fc;--red:#ff6b8a;--yellow:#fde047}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;overflow:hidden}button,input,select{font:inherit}button{cursor:pointer;color:inherit}.app{height:100vh;min-height:600px;display:grid;grid-template-rows:68px 1fr}.topbar{display:flex;align-items:center;gap:26px;padding:0 28px;border-bottom:1px solid var(--line);background:#121412;z-index:5}.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.7px;font-size:19px;white-space:nowrap}.brand-mark{width:28px;height:28px;background:var(--pink);border-radius:8px;display:grid;place-items:center;color:#141611;font-size:16px;transform:rotate(-5deg)}.brand span:last-child em{font-style:normal;color:var(--pink)}.search{width:min(410px,40vw);height:40px;display:flex;align-items:center;gap:10px;padding:0 13px;border:1px solid var(--line);background:#1b1e1a;border-radius:10px;color:var(--muted)}.search input{width:100%;border:0;outline:0;background:transparent;color:var(--ink);font-size:13px}.search input::placeholder{color:#777b72}.top-right{margin-left:auto;display:flex;align-items:center;gap:12px}.live{font:10px 'DM Mono',monospace;color:#aaa;display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:1px}.live i{width:7px;height:7px;border-radius:50%;background:var(--pink);box-shadow:0 0 10px #ff6bd680}.avatar{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#343a31;color:var(--pink);font-weight:700;font-size:12px}.main{display:grid;grid-template-columns:320px 1fr;min-height:0}.sidebar{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;z-index:2}.side-head{padding:24px 20px 17px;border-bottom:1px solid var(--line)}.eyebrow{font:10px 'DM Mono',monospace;color:var(--pink);letter-spacing:1.5px;text-transform:uppercase}.side-head h1{font-size:25px;line-height:1.1;letter-spacing:-1px;margin:9px 0 7px}.side-head p{font-size:12px;color:var(--muted)}.filters{display:flex;gap:8px;padding:12px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}.filter-btn{font:10px 'DM Mono',monospace;padding:6px 10px;border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:6px;text-transform:uppercase;letter-spacing:.5px}.filter-btn.active{border-color:var(--lime);color:var(--lime);background:#1b2019}.list-head{padding:12px 20px 6px;display:flex;justify-content:space-between;align-items:center}.list-head span{font:10px 'DM Mono',monospace;color:var(--lime);letter-spacing:1px;text-transform:uppercase}.list-head strong{font-size:13px;color:var(--muted)}.spot-list{flex:1;overflow:auto;padding:8px 12px}.spot-card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px;cursor:pointer;transition:border-color .15s}.spot-card:hover{border-color:var(--lime)}.spot-card.selected{border-color:var(--lime);box-shadow:0 0 0 1px var(--lime)}.spot-title{font-weight:600;font-size:14px;margin-bottom:4px}.spot-meta{font-size:12px;color:var(--muted);margin-bottom:8px}.spot-flags{display:flex;gap:6px;flex-wrap:wrap}.flag{font:10px 'DM Mono',monospace;padding:3px 8px;border-radius:4px;background:var(--panel);border:1px solid var(--line);color:var(--muted)}.flag.on{border-color:currentColor;background:currentColor;color:#101210}.flag.completado.on{color:var(--lime)}.flag.afluencia.on{color:var(--yellow)}.flag.policias.on{color:var(--red)}.add-cta{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;height:44px;border-radius:100px;background:var(--lime);color:#101210;font-weight:700;font-size:13px;letter-spacing:.5px;border:0;margin:12px 20px 20px}.map-wrap{position:relative}#map{width:100%;height:100%}.map-style-toggle{position:absolute;top:20px;left:20px;display:flex;padding:4px;gap:3px;border:1px solid #d5d0c4;border-radius:10px;background:#f6f3eb;box-shadow:0 3px 12px #45433820;z-index:500}.map-style-toggle button{border:0;border-radius:7px;padding:8px 10px;background:transparent;color:#4d5048;font:9px 'DM Mono',monospace;letter-spacing:.35px;white-space:nowrap}.map-style-toggle button.active{background:#1b2019;color:var(--lime)}.map-style-toggle button:hover:not(.active){background:#e8e4da}.map-controls{position:absolute;right:20px;top:20px;display:flex;flex-direction:column;gap:6px;z-index:500}.map-btn{width:40px;height:40px;border-radius:10px;border:1px solid #d5d0c4;background:#f6f3eb;color:#4d5048;font-size:16px;display:grid;place-items:center;box-shadow:0 3px 12px #45433820}.map-btn:hover{background:#e8e4da}.map-legend{position:absolute;left:20px;bottom:20px;background:#f6f3eb;border:1px solid #d5d0c4;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;font:11px 'DM Sans',sans-serif;color:#4d5048;z-index:500;box-shadow:0 3px 12px #45433820}.legend-item{display:flex;align-items:center;gap:8px}.legend-item .dot{width:10px;height:10px;border-radius:50%;border:2px solid}.legend-item .dot.me{background:#4387ff;border-color:#4387ff}.legend-item .dot.completado{border-color:var(--lime)}.legend-item .dot.completado.on{background:var(--lime)}.legend-item .dot.afluencia{border-color:var(--yellow)}.legend-item .dot.afluencia.on{background:var(--yellow)}.legend-item .dot.policias{border-color:var(--red)}.legend-item .dot.policias.on{background:var(--red)}.modal-backdrop{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px;z-index:1000;opacity:0;pointer-events:none;transition:opacity .2s}.modal-backdrop.open{opacity:1;pointer-events:auto}.modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;width:100%;max-width:420px;max-height:90vh;overflow:auto}.modal-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}.eyebrow{font:10px 'DM Mono',monospace;color:var(--lime);letter-spacing:1.5px;text-transform:uppercase}.modal-head h2{font-size:20px;font-weight:800;letter-spacing:-.5px;margin:4px 0 0}.close{color:var(--muted)}.close:hover{color:var(--ink)}.modal>p{font-size:13px;color:var(--muted);margin-bottom:20px}.field{margin-bottom:16px}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}.field input,.field select{width:100%;height:40px;padding:0 12px;border:1px solid var(--line);background:#1b1e1a;color:var(--ink);border-radius:8px;font-size:14px}.field input:focus,.field select:focus{outline:0;border-color:var(--lime)}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.checkbox-group{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}.checkbox-label{display:flex;align-items:center;gap:10px;cursor:pointer}.checkbox-label input{width:18px;height:18px;accent-color:var(--lime)}.checkbox-label span{font-size:13px}.checkbox-label.completado span{color:var(--lime)}.checkbox-label.afluencia span{color:var(--yellow)}.checkbox-label.policias span{color:var(--red)}.coords{font:11px 'DM Mono',monospace;color:var(--muted);margin-bottom:16px;padding:10px;background:#1b1e1a;border:1px solid var(--line);border-radius:8px}.modal-actions{display:flex;gap:10px;justify-content:flex-end}.modal-actions button{height:40px;padding:0 20px;border-radius:8px;font-weight:600;font-size:13px}.secondary{background:transparent;border:1px solid var(--line);color:var(--ink)}.secondary:hover{border-color:var(--muted)}.submit{background:var(--lime);color:#101210;border:0}.submit:disabled{opacity:.5;cursor:not-allowed}.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 20px;font-size:13px;z-index:2000;opacity:0;transition:all .3s}.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}.toast.error{border-color:var(--red);color:var(--red)}
+    @media(max-width:760px){.app{grid-template-rows:60px 1fr}.topbar{padding:0 15px;gap:12px}.brand{font-size:16px}.brand-mark{width:25px;height:25px}.search{margin-left:auto;width:auto;flex:1;max-width:230px;height:36px}.live{display:none}.top-right{margin-left:0}.main{grid-template-columns:1fr;grid-template-rows:minmax(225px,39vh) 1fr}.map-wrap{grid-row:1}.sidebar{grid-row:2;border:0;border-top:1px solid var(--line)}.side-head{display:none}.filters{padding:10px 14px}.list-head{padding:10px 16px 3px}.spot-card{margin-bottom:6px}.add-cta{position:absolute;right:15px;top:calc(39vh - 57px);width:45px;height:45px;border-radius:50%;font-size:0;z-index:900;padding:0}.add-cta:after{content:'+';font-size:24px}.map-controls{right:12px;top:12px}.map-legend{left:10px;bottom:10px;padding:9px;gap:6px}.map-style-toggle{left:10px;top:12px}.map-style-toggle button{padding:7px 7px;font-size:8px}.row{grid-template-columns:1fr}
+    /* Spot cards actions */
+    .spot-actions{display:flex;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+    .spot-btn{background:none;border:0;color:var(--purple);font-size:14px;cursor:pointer;padding:4px;border-radius:4px;line-height:1}
+    .spot-btn:hover{color:var(--pink);background:var(--panel)}
+    .spot-btn.delete:hover{color:var(--red)}
+    /* Popup actions */
+    .popup-actions{display:flex;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+    .popup-btn{flex:1;padding:6px 8px;border:1px solid var(--line);background:var(--bg);color:var(--purple);border-radius:6px;font:11px 'DM Mono',monospace;cursor:pointer}
+    .popup-btn:hover{background:var(--panel);border-color:var(--pink);color:var(--pink)}
+    .popup-btn.delete:hover{border-color:var(--red);color:var(--red)}
+    /* Pin icon colors por estado - usando filter en la imagen */
+    .pin-icon{filter:drop-shadow(0 2px 4px #0008)}
+    .pin-icon img{width:32px;height:32px}
+    .pin-icon.completado img{filter:drop-shadow(0 2px 4px #0008) hue-rotate(300deg) saturate(2) brightness(1.2)}
+    .pin-icon.policias img{filter:drop-shadow(0 2px 4px #0008) hue-rotate(0deg) saturate(2) brightness(1.2)}
+    .pin-icon.afluencia img{filter:drop-shadow(0 2px 4px #0008) hue-rotate(45deg) saturate(2) brightness(1.2)}
+    /* default morado */
+    .pin-icon:not(.completado):not(.policias):not(.afluencia) img{filter:drop-shadow(0 2px 4px #0008) hue-rotate(260deg) saturate(2)}
+    /* Botón principal rosa */
+    .add-cta{background:var(--pink);color:#0d0614}
+    .add-cta:hover{filter:brightness(1.1)}
+    /* Toggle de mapa activo */
+    .map-style-toggle button.active{background:var(--pink);color:#0d0614}
+    .map-style-toggle button.active:hover{background:var(--pink)}
+    /* Checkbox accent */
+    input[type="checkbox"]{accent-color:var(--pink)}
+    /* Leyenda del mapa */
+    .legend-item .dot.completado{border-color:var(--pink)}
+    .legend-item .dot.completado.on{background:var(--pink)}
+    .legend-item .dot.afluencia{border-color:var(--yellow)}
+    .legend-item .dot.afluencia.on{background:var(--yellow)}
+    .legend-item .dot.policias{border-color:var(--red)}
+    .legend-item .dot.policias.on{background:var(--red)}
+    /* Filtros activos */
+    .filter-btn.active{border-color:var(--pink);color:var(--pink);background:#2a1a3e}
+    .filter-btn:hover{border-color:var(--purple)}
+    /* Imágenes en modal */
+    .image-preview{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .image-preview-item{position:relative;width:80px;height:80px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+    .image-preview-item img{width:100%;height:100%;object-fit:cover}
+    .image-preview-item button{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;border:none;cursor:pointer;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center}
+    .image-preview-item button:hover{background:var(--red)}
+    .image-input{display:none}
+    /* Spot card images */
+    .spot-images{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+    .spot-image{width:60px;height:60px;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+    .spot-image img{width:100%;height:100%;object-fit:cover}
+    /* Popup images */
+    .popup-images{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+    .popup-image{width:80px;height:80px;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+    .popup-image img{width:100%;height:100%;object-fit:cover;cursor:pointer}
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar"><div class="brand"><div class="brand-mark">✳</div><span>Graff<em style="font-style:normal;color:var(--pink)">Spots</em></span></div><label class="search"><span>⌕</span><input id="search" placeholder="Busca un barrio, spot o artista..." autocomplete="off" /></label><div class="top-right"><div class="live"><i></i> MAPA EN DIRECTO</div><div class="avatar">GS</div></div></header>
+  <main class="main">
+    <aside class="sidebar"><div class="side-head"><div class="eyebrow">Tu mapa, tu escena</div><h1>Encuentra tu<br/>próxima pared.</h1><p>Spots compartidos por la comunidad local.</p></div>
+      <div class="filters"><button class="filter-btn active" data-filter="todos">Todos <span class="count">00</span></button><button class="filter-btn" data-filter="completado">✓ Completado</button><button class="filter-btn" data-filter="afluencia">⚠ Afluencia</button><button class="filter-btn" data-filter="policias">👮 Policías</button><button class="filter-btn" data-filter="pendientes">Pendientes</button></div>
+      <div class="list-head"><span>Spots en el mapa</span><strong id="resultCount">Cargando…</strong></div><div class="spot-list" id="spotList"></div><button class="add-cta" id="addBtn">＋ &nbsp; AÑADIR UN SPOT</button>
+    </aside>
+    <section class="map-wrap"><div id="map" class="map" aria-label="Mapa interactivo de spots de grafiti"></div><div class="map-style-toggle" aria-label="Estilo del mapa"><button id="satelliteMode" class="active">SATÉLITE</button><button id="streetMode">CALLES</button></div><div class="map-controls"><button class="map-btn" id="locate" title="Centrar en mi ubicación">◎</button><button class="map-btn" id="zoomIn" title="Acercar">＋</button><button class="map-btn" id="zoomOut" title="Alejar">−</button></div><div class="map-legend"><div class="legend-item"><i class="dot me"></i> ESTÁS AQUÍ</div><div class="legend-item"><i class="dot completado"></i> COMPLETADO</div><div class="legend-item"><i class="dot afluencia"></i> MUCHA AFLUENCIA</div><div class="legend-item"><i class="dot policias"></i> POLICÍAS</div></div></section>
+  </main>
+</div>
+<div class="modal-backdrop" id="modalBackdrop"><form class="modal" id="spotForm"><div class="modal-head"><div><div class="eyebrow">Comparte la escena</div><h2>Añade un spot</h2></div><button type="button" class="close" id="closeModal" style="border:0;background:none;color:#9da195;font-size:22px">×</button></div><p>Marca su ubicación haciendo clic en el mapa y completa los detalles.</p>
+  <div class="field"><label for="spotName">Nombre del spot</label><input id="spotName" name="name" placeholder="Ej. Muro bajo el puente" required maxlength="60" /></div><div class="field"><label for="spotAddress">Barrio o ubicación</label><input id="spotAddress" name="address" placeholder="Ej. Poblenou, Barcelona" required maxlength="100" /></div>
+  <div class="checkbox-group">
+    <label class="checkbox-label completado"><input type="checkbox" id="spotCompletado" /> <span>✓ Ya hemos pintado aquí (completado)</span></label>
+    <label class="checkbox-label afluencia"><input type="checkbox" id="spotAfluencia" /> <span>⚠ Mucha afluencia de gente</span></label>
+    <label class="checkbox-label policias"><input type="checkbox" id="spotPolicias" /> <span>👮 Hay policías por la zona</span></label>
+  </div>
+  <div class="field">
+    <label for="spotImages">Fotos de la pieza (opcional)</label>
+    <div class="image-preview" id="imagePreview"></div>
+    <input type="file" id="spotImages" class="image-input" accept="image/*" multiple onchange="handleImageSelect(this)">
+    <button type="button" class="secondary" onclick="document.getElementById('spotImages').click()" style="width:100%;margin-top:8px">📷 Añadir fotos</button>
+    <p style="font-size:11px;color:var(--muted);margin:4px 0 0">Máx 5 imágenes. Se guardan como base64 en la BD.</p>
+  </div>
+  <div class="coords" id="coords">Aún no has marcado una ubicación en el mapa.</div>
+  <div class="modal-actions"><button class="secondary" type="button" id="cancelModal">Cancelar</button><button class="submit" id="submitSpot" type="submit" disabled>＋ &nbsp; Publicar spot</button></div></form></div><div class="toast" id="toast"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabaseClient.js"></script>
+  <script>
+  // ===== CONFIGURACIÓN DEL MAPA =====
+  const map=L.map('map',{zoomControl:false}).setView([41.3851,2.1734],13); // Barcelona por defecto
+  // Capas de tiles: satélite (por defecto) y calles
+  const streetTiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,zIndex:1,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
+  const imageryTiles=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,zIndex:1,attribution:'Imagery &copy; Esri, DigitalGlobe, GeoEye, i-cubed, USDA FSA, USGS, AEX, Getmapping, Aerogrid, IGN, IGP, swisstopo, and the GIS User Community'});
+  const imageryLabels=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,zIndex:3,attribution:'Labels &copy; Esri, HERE, Garmin, <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, and the GIS User Community'});
+  let mapMode='satellite';imageryTiles.addTo(map);imageryLabels.addTo(map);
+
+  // ===== ESTADO GLOBAL DE LA APP =====
+  let spots=[],markers=new Map(),filter='todos',selected=null,picked=null,pickMarker=null,userMarker=null,accuracyCircle=null,watchId=null,centerOnNextFix=true;
+  let pickAccuracyCircle=null; // Círculo de precisión para ubicación seleccionada
+  let editingId=null; // ID del spot que se está editando (null = modo creación)
+
+  // ===== PERSISTENCIA LOCALSTORAGE: Última ubicación conocida =====
+  // Cargar ubicación guardada al inicio (máx 7 días)
+  function loadSavedLocation() {
+    try {
+      const saved = localStorage.getItem('graffspots:lastLocation');
+      if (saved) {
+        const { lat, lng, timestamp } = JSON.parse(saved);
+        if (Date.now() - timestamp < 7 * 24 * 60 * 60 * 1000) return { lat, lng };
+      }
+    } catch (e) {}
+    return null;
+  }
+  // Guardar ubicación actual en localStorage
+  function saveLocation(lat, lng) {
+    try { localStorage.setItem('graffspots:lastLocation', JSON.stringify({ lat, lng, timestamp: Date.now() })); } catch (e) {}
+  }
+
+  // ===== MANEJO DE IMÁGENES =====
+  let selectedImages = []; // Array de base64 strings
+
+  // Convierte File a base64
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // Maneja selección de archivos de imagen
+  async function handleImageSelect(input) {
+    const files = Array.from(input.files);
+    if (files.length === 0) return;
+    if (selectedImages.length + files.length > 5) {
+      showToast('Máximo 5 imágenes por spot', true);
+      input.value = '';
+      return;
+    }
+    for (const file of files) {
+      if (!file.type.startsWith('image/')) continue;
+      try {
+        const base64 = await fileToBase64(file);
+        selectedImages.push(base64);
+        renderImagePreview();
+      } catch (e) {
+        console.error('Error leyendo imagen:', e);
+      }
+    }
+    input.value = ''; // Reset para permitir seleccionar la misma imagen otra vez
+  }
+
+  // Renderiza previsualización de imágenes en el modal
+  function renderImagePreview() {
+    const container = document.getElementById('imagePreview');
+    container.innerHTML = selectedImages.map((src, i) => `
+      <div class="image-preview-item">
+        <img src="${src}" alt="preview">
+        <button type="button" onclick="removeImage(${i})">×</button>
+      </div>
+    `).join('');
+  }
+
+  // Elimina imagen del array
+  function removeImage(index) {
+    selectedImages.splice(index, 1);
+    renderImagePreview();
+  }
+
+  // Limpia imágenes seleccionadas (al cerrar modal)
+  function clearSelectedImages() {
+    selectedImages = [];
+    renderImagePreview();
+  }
+
+  // Aplicar ubicación guardada al cargar la app
+  const savedLoc = loadSavedLocation();
+  if (savedLoc) {
+    map.setView([savedLoc.lat, savedLoc.lng], 16);
+    centerOnNextFix = false; // No centrar automáticamente en GPS si ya tenemos guardada
+  }
+
+  // Referencias DOM principales
+  const list=document.getElementById('spotList'),backdrop=document.getElementById('modalBackdrop');
+  // Escape HTML para prevenir XSS
+  const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  // ===== ICONOS Y POPUPS DE MARCADORES =====
+  // Icono de pin de localización (imagen externa)
+  const PIN_IMG_URL = 'https://cdn-icons-png.flaticon.com/512/9171/9171561.png';
+  // Genera icono según flags del spot (prioridad: completado > policias > afluencia)
+  function markerIcon(s){
+    let cls='';
+    if(s.completado) cls='completado';
+    else if(s.policias) cls='policias';
+    else if(s.mucha_afluencia) cls='afluencia';
+    // iconAnchor [18,48] = punta del pin en la coordenada exacta
+    // Usamos imagen externa con filtro CSS para colorear según estado
+    return L.divIcon({
+      className:'',
+      html:`<div class="pin-icon ${cls}" style="width:36px;height:48px;display:flex;align-items:flex-end;justify-content:center;">
+        <img src="${PIN_IMG_URL}" alt="pin" style="width:32px;height:32px;filter:drop-shadow(0 2px 4px #0008);">
+      </div>`,
+      iconSize:[36,48],
+      iconAnchor:[18,48],
+      popupAnchor:[0,-42]
+    });
+  }
+  // HTML del popup al clickar marcador
+  function popupHtml(s){
+    const flags=[];
+    if(s.completado) flags.push('<span class="flag completado on">✓ COMPLETADO</span>');
+    if(s.mucha_afluencia) flags.push('<span class="flag afluencia on">⚠ AFLUENCIA</span>');
+    if(s.policias) flags.push('<span class="flag policias on">👮 POLICÍAS</span>');
+    const images = (s.images && s.images.length > 0)
+      ? `<div class="popup-images">${s.images.map(src => `<div class="popup-image"><img src="${src}" alt="foto pieza"></div>`).join('')}</div>`
+      : '';
+    return `<div class="popup-title">${esc(s.name)}</div><div class="popup-sub">${esc(s.address)}</div><div class="popup-flags">${flags.join('')||'<span style="color:var(--muted)">Sin flags</span>'}</div>${images}<div class="popup-actions"><button class="popup-btn edit" data-id="${s.id}">✎ Editar</button><button class="popup-btn delete" data-id="${s.id}">🗑 Borrar</button></div>`;
+  }
+
+  // ===== RENDERIZADO DE LA LISTA LATERAL =====
+  function render(){
+    const q=document.getElementById('search').value.toLowerCase();
+    let shown=spots.filter(s=>`${s.name} ${s.address}`.toLowerCase().includes(q));
+    // Filtros por flags
+    if(filter!=='todos'){
+      if(filter==='completado') shown=shown.filter(s=>s.completado);
+      else if(filter==='afluencia') shown=shown.filter(s=>s.mucha_afluencia);
+      else if(filter==='policias') shown=shown.filter(s=>s.policias);
+      else if(filter==='pendientes') shown=shown.filter(s=>!s.completado);
+    }
+    document.getElementById('resultCount').textContent=`${String(shown.length).padStart(2,'0')} spots`;
+    document.querySelector('.count').textContent=String(spots.length).padStart(2,'0');
+    // Generar tarjetas HTML
+    list.innerHTML=shown.map(s=>`<article class="spot-card ${s.id===selected?'selected':''}" data-id="${s.id}"><div class="spot-title">${esc(s.name)}</div><div class="spot-meta">⌖ &nbsp;${esc(s.address)}</div><div class="spot-flags">${s.completado?'<span class="flag completado on">✓ COMPLETADO</span>':''}${s.mucha_afluencia?'<span class="flag afluencia on">⚠ AFLUENCIA</span>':''}${s.policias?'<span class="flag policias on">👮 POLICÍAS</span>':''}</div>${(s.images && s.images.length > 0) ? `<div class="spot-images">${s.images.map(src => `<div class="spot-image"><img src="${src}" alt="foto pieza"></div>`).join('')}</div>` : ''}<div class="spot-actions"><button class="spot-btn edit" data-id="${s.id}" title="Editar">✎</button><button class="spot-btn delete" data-id="${s.id}" title="Borrar">🗑</button></div></article>`).join('')||'<div style="padding:20px;color:#999;font-size:12px">No hay spots con esa búsqueda.</div>';
+    // Eventos: click tarjeta -> focus, botones editar/borrar
+    list.querySelectorAll('.spot-card').forEach(el=>el.onclick=e=>{if(!e.target.closest('.spot-btn'))focusSpot(el.dataset.id)});
+    list.querySelectorAll('.spot-btn.edit').forEach(b=>b.onclick=e=>{e.stopPropagation();openEditModal(e.target.dataset.id)});
+    list.querySelectorAll('.spot-btn.delete').forEach(b=>b.onclick=e=>{e.stopPropagation();deleteSpotConfirm(e.target.dataset.id)});
+  }
+
+  // ===== CARGA INICIAL DE SPOTS DESDE SUPABASE =====
+  async function loadSpots(){
+    try{
+      const data=await getSpots(); // Llama a supabaseClient.js
+      spots=data.map(s=>({id:s.id,name:s.name,address:s.address,latitude:s.latitude,longitude:s.longitude,completado:s.completado,mucha_afluencia:s.mucha_afluencia,policias:s.policias,images:s.images,createdAt:s.created_at}));
+      // Limpiar marcadores antiguos
+      markers.forEach(m=>map.removeLayer(m)); markers.clear();
+      // Crear marcadores en mapa
+      for(const s of spots){
+        const m=L.marker([s.latitude,s.longitude],{icon:markerIcon(s)}).addTo(map).bindPopup(popupHtml(s));
+        m.on('click',()=>{selected=s.id;render()});
+        markers.set(s.id,m);
+      }
+      render();
+    }catch(e){showToast(`Error al cargar spots: ${e.message}`,true)}
+  }
+
+  // ===== NAVEGACIÓN: Centrar mapa en spot seleccionado =====
+  function focusSpot(id){
+    const s=spots.find(x=>x.id===id); if(!s) return;
+    selected=id; render();
+    map.flyTo([s.latitude,s.longitude],16,{duration:.45});
+    markers.get(id)?.openPopup();
+  }
+
+  // ===== TOAST: Notificaciones temporales =====
+  function showToast(message,error=false){
+    const t=document.getElementById('toast');
+    t.textContent=message; t.classList.toggle('error',error); t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'),2800);
+  }
+  // ===== MODAL: Abrir/cerrar formulario =====
+  function openModal(){backdrop.classList.add('open');setTimeout(()=>document.getElementById('spotName').focus(),50)}
+  function closeModal(){
+    backdrop.classList.remove('open');
+    clearSelectedImages();
+    // Limpiar marcador temporal y círculo de precisión
+    if(pickMarker){map.removeLayer(pickMarker);pickMarker=null}
+    if(pickAccuracyCircle){map.removeLayer(pickAccuracyCircle);pickAccuracyCircle=null}
+    picked=null;
+    editingId=null; // Reset modo edición
+  }
+
+  // ===== EVENT LISTENERS: Filtros, búsqueda, botones =====
+  document.querySelectorAll('.filter-btn').forEach(b=>b.onclick=()=>{
+    document.querySelector('.filter-btn.active')?.classList.remove('active');
+    b.classList.add('active'); filter=b.dataset.filter; render();
+  });
+  document.getElementById('search').oninput=render;
+  document.getElementById('addBtn').onclick=openModal;
+  document.getElementById('closeModal').onclick=closeModal;
+  document.getElementById('cancelModal').onclick=closeModal;
+  backdrop.onclick=e=>{if(e.target===backdrop)closeModal()};
+
+  // ===== CLICK EN MAPA: Seleccionar ubicación para nuevo spot =====
+  map.on('click',e=>{
+    picked=e.latlng;
+    document.getElementById('coords').textContent=`Ubicación: ${picked.lat.toFixed(5)}, ${picked.lng.toFixed(5)} · puedes cambiarla haciendo clic en otro punto`;
+    document.getElementById('submitSpot').disabled=false;
+    if(pickMarker) pickMarker.setLatLng(picked);
+    else {
+      pickMarker=L.marker(picked,{draggable:true}).addTo(map);
+      pickMarker.on('dragend',()=>{
+        picked=pickMarker.getLatLng();
+        updatePickAccuracyCircle();
+        document.getElementById('coords').textContent=`Ubicación: ${picked.lat.toFixed(5)}, ${picked.lng.toFixed(5)}`;
+      });
+    }
+    updatePickAccuracyCircle();
+    if(!backdrop.classList.contains('open')) openModal();
+  });
+
+  // Actualiza círculo de precisión alrededor del pin seleccionado (radio ~5m)
+  function updatePickAccuracyCircle(){
+    if(!picked) return;
+    const pink='#ff6bd6';
+    if(pickAccuracyCircle) pickAccuracyCircle.setLatLng(picked);
+    else pickAccuracyCircle=L.circle(picked,{radius:5,color:pink,weight:1,fillColor:pink,fillOpacity:0.15,interactive:false}).addTo(map);
+  }
+  // Maneja submit del formulario (crear o editar spot)
+  // Abre modal en modo edición: rellena formulario con datos del spot
+  function openEditModal(id){
+    const s=spots.find(x=>x.id===id);
+    if(!s) return;
+    editingId=id;
+    picked={lat:s.latitude, lng:s.longitude};
+    document.getElementById('spotName').value=s.name;
+    document.getElementById('spotAddress').value=s.address;
+    document.getElementById('spotCompletado').checked=s.completado;
+    document.getElementById('spotAfluencia').checked=s.mucha_afluencia;
+    document.getElementById('spotPolicias').checked=s.policias;
+    // Cargar imágenes existentes
+    selectedImages = s.images ? [...s.images] : [];
+    renderImagePreview();
+    document.getElementById('coords').textContent=`Ubicación: ${s.latitude.toFixed(5)}, ${s.longitude.toFixed(5)} · arrastra el pin para ajustar`;
+    document.getElementById('submitSpot').disabled=false;
+    document.getElementById('submitSpot').textContent='✎ &nbsp; Guardar cambios';
+    if(pickMarker) pickMarker.setLatLng(picked);
+    else {
+      pickMarker=L.marker(picked,{draggable:true}).addTo(map);
+      pickMarker.on('dragend',()=>{
+        picked=pickMarker.getLatLng();
+        document.getElementById('coords').textContent=`Ubicación: ${picked.lat.toFixed(5)}, ${picked.lng.toFixed(5)} · arrastra el pin para ajustar`;
+      });
+    }
+    openModal();
+    map.setView(picked, 18); // Zoom cercano para edición precisa
+  }
+
+  // Confirma y elimina spot
+  async function deleteSpotConfirm(id){
+    if(!confirm('¿Borrar este spot? No se puede deshacer.')) return;
+    try{
+      await deleteSpot(id);
+      // Quitar del array local
+      spots=spots.filter(s=>s.id!==id);
+      // Quitar marcador del mapa
+      const m=markers.get(id);
+      if(m) map.removeLayer(m);
+      markers.delete(id);
+      if(selected===id) selected=null;
+      render();
+      showToast('Spot borrado');
+    }catch(err){
+      showToast(err.message,true);
+    }
+  }
+
+  // Maneja submit del formulario (crear o editar spot)
+  document.getElementById('spotForm').onsubmit=async e=>{
+    e.preventDefault();
+    if(!picked) return;
+    const button=document.getElementById('submitSpot');
+    button.disabled=true;
+    try{
+      const spot={
+        name:document.getElementById('spotName').value,
+        address:document.getElementById('spotAddress').value,
+        completado:document.getElementById('spotCompletado').checked,
+        mucha_afluencia:document.getElementById('spotAfluencia').checked,
+        policias:document.getElementById('spotPolicias').checked,
+        latitude:picked.lat,
+        longitude:picked.lng,
+        images: selectedImages // Incluir imágenes seleccionadas
+      };
+      let result;
+      if(editingId){
+        // Modo edición: actualizar spot existente
+        result=await updateSpot(editingId, spot);
+        // Actualizar en array local
+        const idx=spots.findIndex(s=>s.id===editingId);
+        if(idx!==-1) spots[idx]={...spots[idx], ...result};
+        // Actualizar marcador en mapa
+        const oldMarker=markers.get(editingId);
+        if(oldMarker) map.removeLayer(oldMarker);
+        const newMarker=L.marker([result.latitude,result.longitude],{icon:markerIcon(result)}).addTo(map).bindPopup(popupHtml(result));
+        newMarker.on('click',()=>{selected=result.id;render()});
+        markers.set(result.id,newMarker);
+        showToast('Spot actualizado ✳');
+      }else{
+        // Modo creación: insertar nuevo spot
+        result=await createSpot(spot);
+        spots.unshift({id:result.id,name:result.name,address:result.address,latitude:result.latitude,longitude:result.longitude,completado:result.completado,mucha_afluencia:result.mucha_afluencia,policias:result.policias,images:result.images,createdAt:result.created_at});
+        const marker=L.marker([result.latitude,result.longitude],{icon:markerIcon(result)}).addTo(map).bindPopup(popupHtml(result));
+        marker.on('click',()=>{selected=result.id;render()});
+        markers.set(result.id,marker);
+        showToast('Spot guardado en Supabase ✳');
+      }
+      selected=result.id;
+      render();
+      closeModal(); // Ya limpia pickMarker, pickAccuracyCircle, picked, selectedImages
+      e.target.reset();
+      editingId=null;
+      document.getElementById('coords').textContent='Aún no has marcado una ubicación en el mapa.';
+      document.getElementById('submitSpot').textContent='＋ &nbsp; Publicar spot';
+    }catch(err){
+      showToast(err.message,true);
+    }finally{
+      button.disabled=!picked;
+    }
+  };
+  // ===== GEOLOCALIZACIÓN: Seguimiento GPS en tiempo real =====
+  // Callback: actualiza marcador de usuario y círculo de precisión
+  function updateUserLocation(position){
+    const point=[position.coords.latitude,position.coords.longitude];
+    const accuracy=Math.max(15,Math.min(position.coords.accuracy||50,1500));
+    if(!userMarker){
+      userMarker=L.circleMarker(point,{radius:9,color:'#fff',weight:3,fillColor:'#4387ff',fillOpacity:1}).addTo(map).bindTooltip('Estás aquí');
+      accuracyCircle=L.circle(point,{radius:accuracy,className:'gps-accuracy',color:'#4387ff',weight:1,interactive:false}).addTo(map);
+    }else{
+      userMarker.setLatLng(point);
+      accuracyCircle.setLatLng(point).setRadius(accuracy);
+    }
+    saveLocation(position.coords.latitude, position.coords.longitude); // Persistir última posición
+    if(centerOnNextFix){map.setView(point,16);centerOnNextFix=false}
+  }
+  // Manejo de errores de geolocalización
+  function locationError(error){
+    if(error.code===1){ // PERMISSION_DENIED
+      if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}
+      showToast('Activa el permiso de ubicación del navegador para mostrar dónde estás.',true);
+    }else if(!userMarker){
+      showToast('Aún no llega la señal de ubicación; puedes mover el mapa libremente.',true);
+    }
+  }
+  // Inicia watchPosition (seguimiento continuo) - alta precisión
+  function startLocationTracking(){
+    if(!navigator.geolocation){showToast('Este navegador no ofrece geolocalización.',true);return}
+    if(watchId!==null) return;
+    centerOnNextFix=true;
+    // enableHighAccuracy: usa GPS real (no WiFi/IP)
+    // maximumAge: 0 = no aceptar caché, forzar nueva lectura
+    // timeout: 10000 = esperar hasta 10s por fix preciso
+    watchId=navigator.geolocation.watchPosition(updateUserLocation,locationError,{enableHighAccuracy:true,maximumAge:0,timeout:10000});
+  }
+
+  // Fuerza una nueva lectura GPS precisa (botón "Actualizar ubicación")
+  function refreshLocation(){
+    if(!navigator.geolocation){showToast('Sin geolocalización',true);return}
+    navigator.geolocation.getCurrentPosition(updateUserLocation,locationError,{enableHighAccuracy:true,maximumAge:0,timeout:15000});
+    showToast('Obteniendo ubicación precisa...');
+  }
+
+  // ===== CONTROLES DE MAPA: Estilo, zoom, localizar =====
+  function setMapMode(mode){
+    mapMode=mode;
+    const showStreets=mode==='street';
+    if(showStreets){map.removeLayer(imageryLabels);map.removeLayer(imageryTiles);streetTiles.addTo(map)}
+    else{map.removeLayer(streetTiles);imageryTiles.addTo(map);imageryLabels.addTo(map)}
+    document.getElementById('satelliteMode').classList.toggle('active',!showStreets);
+    document.getElementById('streetMode').classList.toggle('active',showStreets);
+  }
+  document.getElementById('satelliteMode').onclick=()=>setMapMode('satellite');
+  document.getElementById('streetMode').onclick=()=>setMapMode('street');
+  document.getElementById('zoomIn').onclick=()=>map.zoomIn();
+  document.getElementById('zoomOut').onclick=()=>map.zoomOut();
+  document.getElementById('locate').onclick=()=>{
+    if(userMarker){
+      // Si ya tenemos ubicación, forzar nueva lectura GPS precisa
+      refreshLocation();
+      // Centrar en la ubicación actual mientras llega la nueva
+      map.flyTo(userMarker.getLatLng(),18);
+    }else{
+      startLocationTracking();
+    }
+  };
+
+  // ===== INICIALIZACIÓN =====
+  loadSpots();      // Cargar spots de Supabase
+  startLocationTracking(); // Iniciar GPS
+  </script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+supabase.passwd = X0bnt6OMC7KXt8h8

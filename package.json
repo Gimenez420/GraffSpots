@@ -1,0 +1,14 @@
+{
+  "name": "graffspots",
+  "version": "1.0.0",
+  "description": "App web para encontrar y compartir spots de grafiti",
+  "scripts": {
+    "build": "node build.js",
+    "dev": "npx serve . -p 3000",
+    "deploy": "vercel --prod"
+  },
+  "keywords": ["graffiti", "spots", "map", "supabase", "leaflet"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {}
+}
