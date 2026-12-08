@@ -21,11 +21,13 @@
   position:fixed;bottom:0;left:0;right:0;z-index:30;
   border-radius:16px 16px 0 0;
   transform:translateY(calc(100% - 60px));
-  transition:transform .3s cubic-bezier(.25,.46,.45,.94);
+  transition:transform .2s cubic-bezier(.25,.46,.45,.94);
   overflow:hidden;
   will-change:transform;
+  touch-action:none;
 }
 .sidebar.open{transform:translateY(0)}
+.sidebar.dragging{transition:none}
 .sidebar::before{
   content:'';position:absolute;top:8px;left:50%;transform:translateX(-50%);
   width:36px;height:4px;background:var(--line);border-radius:2px
@@ -122,5 +124,4 @@
   .add-cta{bottom:max(76px,calc(env(safe-area-inset-bottom) + 76px))}
   .map-controls{top:max(56px,calc(56px + env(safe-area-inset-top)))}
   .map-style-toggle{top:max(56px,calc(56px + env(safe-area-inset-top)))}
-  .map-legend{bottom:max(12px,env(safe-area-inset-bottom))}
 }

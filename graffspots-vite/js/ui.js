@@ -176,11 +176,36 @@ export function setupEventListeners() {
   });
   var searchEl = document.getElementById('search');
   if (searchEl) searchEl.oninput = renderSpotsList;
-  document.getElementById('addBtn').onclick = openModal;
+  
+  // Add button - use user's current location
+  document.getElementById('addBtn').onclick = () => {
+    if (!userMarker) {
+      showToast('Esperando ubicación...', false);
+      return;
+    }
+    const pos = userMarker.getLatLng();
+    setPicked(pos);
+    document.getElementById('coords').textContent = `Ubicación: ${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)} · tu ubicación actual`;
+    document.getElementById('submitSpot').disabled = false;
+    if (pickMarker) pickMarker.setLatLng(pos);
+    else {
+      setPickMarker(L.marker(pos, { draggable: true }).addTo(getMap()));
+      pickMarker.on('dragend', () => {
+        const p = pickMarker.getLatLng();
+        setPicked(p);
+        updatePickAccuracyCircle();
+        document.getElementById('coords').textContent = `Ubicación: ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`;
+      });
+    }
+    updatePickAccuracyCircle();
+    openModal();
+  };
+  
   document.getElementById('closeModal').onclick = closeModal;
   document.getElementById('cancelModal').onclick = closeModal;
   backdrop.onclick = e => { if (e.target === backdrop) closeModal(); };
   
+  // Map click - only for picking location when not using addBtn
   getMap().on('click', e => {
     if (window.innerWidth < 640) toggleSidebar(false);
     setPicked(e.latlng);
@@ -228,6 +253,14 @@ export function setupEventListeners() {
         spots.unshift({ id: result.id, name: result.name, address: result.address, latitude: result.latitude, longitude: result.longitude, completado: result.completado, mucha_afluencia: result.mucha_afluencia, policias: result.policias, images: result.images, createdAt: result.created_at });
         const marker = L.marker([result.latitude, result.longitude], { icon: markerIcon(result) }).addTo(getMap()).bindPopup(popupHtml(result));
         marker.on('click', () => { setSelected(result.id); renderSpotsList(); });
+        marker.on('popupopen', () => {
+          document.querySelectorAll('.popup-btn.edit').forEach(btn => {
+            btn.onclick = (e) => { e.stopPropagation(); openEditModal(btn.dataset.id); };
+          });
+          document.querySelectorAll('.popup-btn.delete').forEach(btn => {
+            btn.onclick = (e) => { e.stopPropagation(); deleteSpotConfirm(btn.dataset.id); };
+          });
+        });
         markers.set(result.id, marker);
         showToast('Spot guardado en Supabase ✳');
       }
@@ -296,3 +329,63 @@ function updatePickAccuracyCircle() {
   if (pickAccuracyCircle) pickAccuracyCircle.setLatLng(picked);
   else setPickAccuracyCircle(L.circle(picked, { radius: 5, color: pink, weight: 1, fillColor: pink, fillOpacity: 0.15, interactive: false }).addTo(map));
 }
+
+// Sidebar drag functionality
+let sidebarDragStartY = 0;
+let sidebarStartTransform = 0;
+
+function initSidebarDrag() {
+  const sidebar = document.getElementById('sidebar');
+  const handle = sidebar.querySelector('::before') || sidebar;
+  
+  // Use the sidebar itself as drag handle (the top area)
+  sidebar.addEventListener('touchstart', (e) => {
+    if (e.target.closest('.spot-list, .filters, .spot-card, .filter-btn')) return;
+    sidebarDragStartY = e.touches[0].clientY;
+    const transform = sidebar.style.transform;
+    sidebarStartTransform = transform ? parseFloat(transform.replace('translateY(', '').replace('px)', '').replace('%)', '')) : 0;
+    if (transform.includes('%')) sidebarStartTransform = sidebarStartTransform / 100 * window.innerHeight;
+    sidebar.classList.add('dragging');
+  }, { passive: true });
+  
+  sidebar.addEventListener('touchmove', (e) => {
+    if (sidebarDragStartY === 0) return;
+    const deltaY = e.touches[0].clientY - sidebarDragStartY;
+    const newTransform = sidebarStartTransform + deltaY;
+    const minTransform = 0; // fully open
+    const maxTransform = window.innerHeight - 60; // peek height (60px)
+    const clamped = Math.max(minTransform, Math.min(maxTransform, newTransform));
+    sidebar.style.transform = `translateY(${clamped}px)`;
+  }, { passive: true });
+  
+  sidebar.addEventListener('touchend', () => {
+    if (sidebarDragStartY === 0) return;
+    const currentTransform = parseFloat(sidebar.style.transform.replace('translateY(', '').replace('px)', ''));
+    const threshold = window.innerHeight * 0.3;
+    if (currentTransform < threshold) {
+      sidebar.style.transform = 'translateY(0)';
+      sidebar.classList.add('open');
+    } else {
+      sidebar.style.transform = `translateY(${window.innerHeight - 60}px)`;
+      sidebar.classList.remove('open');
+    }
+    sidebar.classList.remove('dragging');
+    sidebarDragStartY = 0;
+  });
+  
+  // Also allow drag on the drag handle (the ::before pseudo-element area)
+  // We'll use a small area at the top of the sidebar
+  const handleArea = document.createElement('div');
+  handleArea.style.cssText = 'position:absolute;top:0;left:0;right:0;height:40px;z-index:10';
+  sidebar.insertBefore(handleArea, sidebar.firstChild);
+  handleArea.addEventListener('touchstart', (e) => {
+    sidebarDragStartY = e.touches[0].clientY;
+    const transform = sidebar.style.transform;
+    sidebarStartTransform = transform ? parseFloat(transform.replace('translateY(', '').replace('px)', '').replace('%)', '')) : 0;
+    if (transform.includes('%')) sidebarStartTransform = sidebarStartTransform / 100 * window.innerHeight;
+    sidebar.classList.add('dragging');
+  }, { passive: true });
+}
+
+// Initialize sidebar drag on DOMContentLoaded
+document.addEventListener('DOMContentLoaded', initSidebarDrag);

@@ -20,21 +20,6 @@
 .map-style-toggle button.active{background:var(--pink);color:#0d0614}
 .map-style-toggle button:active{transform:scale(.95)}
 
-.map-legend{
-  position:absolute;left:12px;bottom:12px;z-index:30;
-  background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;
-  display:flex;flex-direction:column;gap:6px;font-size:11px
-}
-.legend-item{display:flex;align-items:center;gap:8px;color:var(--muted)}
-.legend-item .dot{width:10px;height:10px;border-radius:50%;border:2px solid transparent;flex-shrink:0}
-.legend-item .dot.me{background:#4387ff;border-color:#4387ff}
-.legend-item .dot.completado{border-color:var(--pink)}
-.legend-item .dot.completado.on{background:var(--pink)}
-.legend-item .dot.afluencia{border-color:var(--yellow)}
-.legend-item .dot.afluencia.on{background:var(--yellow)}
-.legend-item .dot.policias{border-color:var(--red)}
-.legend-item .dot.policias.on{background:var(--red)}
-
 /* Modal */
 .modal-backdrop{
   position:fixed;inset:0;z-index:100;display:none;

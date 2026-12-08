@@ -60,6 +60,15 @@ export async function loadSpots() {
         .addTo(map)
         .bindPopup(popupHtml(s));
       m.on('click', () => { setSelected(s.id); renderSpotsList(); });
+      m.on('popupopen', () => {
+        // Attach event listeners to popup buttons
+        document.querySelectorAll('.popup-btn.edit').forEach(btn => {
+          btn.onclick = (e) => { e.stopPropagation(); openEditModal(btn.dataset.id); };
+        });
+        document.querySelectorAll('.popup-btn.delete').forEach(btn => {
+          btn.onclick = (e) => { e.stopPropagation(); deleteSpotConfirm(btn.dataset.id); };
+        });
+      });
       markers.set(s.id, m);
     }
     renderSpotsList();
@@ -84,6 +93,14 @@ export function updateSpotMarker(spot) {
     .addTo(map)
     .bindPopup(popupHtml(spot));
   newMarker.on('click', () => { setSelected(spot.id); renderSpotsList(); });
+  newMarker.on('popupopen', () => {
+    document.querySelectorAll('.popup-btn.edit').forEach(btn => {
+      btn.onclick = (e) => { e.stopPropagation(); openEditModal(btn.dataset.id); };
+    });
+    document.querySelectorAll('.popup-btn.delete').forEach(btn => {
+      btn.onclick = (e) => { e.stopPropagation(); deleteSpotConfirm(btn.dataset.id); };
+    });
+  });
   markers.set(spot.id, newMarker);
 }
 

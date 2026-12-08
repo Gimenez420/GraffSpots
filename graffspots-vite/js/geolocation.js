@@ -72,7 +72,6 @@ export function stopLocationTracking() {
 export function refreshLocation() {
   if (!navigator.geolocation) { showToast('Sin geolocalización', true); return; }
   navigator.geolocation.getCurrentPosition(updateUserLocation, locationError, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
-  showToast('Obteniendo ubicación precisa...');
 }
 
 export function applySavedLocation() {
