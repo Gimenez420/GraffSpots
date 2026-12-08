@@ -332,8 +332,7 @@ function initSidebarDrag() {
     if (e.target.closest('.spot-list, .filters, .spot-card, .filter-btn')) return;
     sidebarDragStartY = e.touches[0].clientY;
     const transform = sidebar.style.transform;
-    sidebarStartTransform = transform ? parseFloat(transform.replace('translateY(', '').replace('px)', '').replace('%)', '')) : 0;
-    if (transform.includes('%')) sidebarStartTransform = sidebarStartTransform / 100 * window.innerHeight;
+    sidebarStartTransform = transform ? parseFloat(transform.replace('translateY(', '').replace('px)', '').replace('%)', '')) : (sidebar.offsetHeight - 60);
     sidebar.classList.add('dragging');
   }, { passive: true });
   
@@ -342,7 +341,7 @@ function initSidebarDrag() {
     const deltaY = e.touches[0].clientY - sidebarDragStartY;
     const newTransform = sidebarStartTransform + deltaY;
     const minTransform = 0; // fully open
-    const maxTransform = window.innerHeight - 60; // peek height (60px)
+    const maxTransform = sidebar.offsetHeight - 60; // peek height (60px visible)
     const clamped = Math.max(minTransform, Math.min(maxTransform, newTransform));
     sidebar.style.transform = `translateY(${clamped}px)`;
   }, { passive: true });
@@ -350,12 +349,13 @@ function initSidebarDrag() {
   sidebar.addEventListener('touchend', () => {
     if (sidebarDragStartY === 0) return;
     const currentTransform = parseFloat(sidebar.style.transform.replace('translateY(', '').replace('px)', ''));
-    const threshold = window.innerHeight * 0.3;
+    const threshold = sidebar.offsetHeight * 0.3;
     if (currentTransform < threshold) {
       sidebar.style.transform = 'translateY(0)';
       sidebar.classList.add('open');
     } else {
-      sidebar.style.transform = `translateY(${window.innerHeight - 60}px)`;
+      const peekTransform = sidebar.offsetHeight - 60;
+      sidebar.style.transform = `translateY(${peekTransform}px)`;
       sidebar.classList.remove('open');
     }
     sidebar.classList.remove('dragging');
