@@ -1,7 +1,7 @@
 {
-  "buildCommand": "node build.js",
-  "outputDirectory": ".",
-  "framework": null,
+  "buildCommand": "cd graffspots-vite && npm install && npm run build",
+  "outputDirectory": "graffspots-vite/dist",
+  "framework": "vite",
   "rewrites": [
     {
       "source": "/(.*)",

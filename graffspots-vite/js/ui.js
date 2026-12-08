@@ -69,7 +69,6 @@ export function focusSpot(id) {
   renderSpotsList();
   flyTo([s.latitude, s.longitude], 16);
   markers.get(id)?.openPopup();
-  if (window.innerWidth < 640) toggleSidebar(false);
 }
 
 export function showToast(message, error = false) {
@@ -110,14 +109,6 @@ function closeSidebarOnBackdrop(e) {
   toggleSidebar(false);
 }
 
-let touchStartY = 0;
-sidebar.addEventListener('touchstart', e => { touchStartY = e.touches[0].clientY; }, { passive: true });
-sidebar.addEventListener('touchmove', e => {
-  if (!sidebar.classList.contains('open')) return;
-  const delta = e.touches[0].clientY - touchStartY;
-  if (delta > 50) toggleSidebar(false);
-}, { passive: true });
-
 export function maybeOpenSidebar() {
   if (window.innerWidth < 640 && !sidebar.classList.contains('open')) {
     toggleSidebar(true);
@@ -148,7 +139,6 @@ export function openEditModal(id) {
       document.getElementById('coords').textContent = `Ubicación: ${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)} · arrastra el pin para ajustar`;
     });
   }
-  if (window.innerWidth < 640) toggleSidebar(false);
   openModal();
   setView({ lat: s.latitude, lng: s.longitude }, 18);
 }
@@ -207,7 +197,6 @@ export function setupEventListeners() {
   
   // Map click - only for picking location when not using addBtn
   getMap().on('click', e => {
-    if (window.innerWidth < 640) toggleSidebar(false);
     setPicked(e.latlng);
     document.getElementById('coords').textContent = `Ubicación: ${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)} · puedes cambiarla haciendo clic en otro punto`;
     document.getElementById('submitSpot').disabled = false;
