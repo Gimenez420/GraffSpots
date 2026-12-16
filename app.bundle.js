@@ -818,4 +818,12 @@ async function init() {
 
 document.addEventListener('DOMContentLoaded', init);
 
+// ===== EXPOSICIÓN GLOBAL DE FUNCIONES =====
+try {
+  if (typeof handleImageSelect === 'function') window.handleImageSelect = handleImageSelect;
+  if (typeof removeImage === 'function') window.removeImage = removeImage;
+  if (typeof openImageModal === 'function') window.openImageModal = openImageModal;
+  if (typeof closeImageModal === 'function') window.closeImageModal = closeImageModal;
+} catch (e) { console.error('Error exponiendo globales:', e); }
+
 })();

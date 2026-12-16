@@ -51,3 +51,8 @@ export function clearSelectedImages() {
   setSelectedImages([]);
   renderImagePreview();
 }
+
+// Exponer en window las funciones usadas por handlers inline del HTML
+// (los módulos ES no crean globales automáticamente)
+window.handleImageSelect = handleImageSelect;
+window.removeImage = removeImage;

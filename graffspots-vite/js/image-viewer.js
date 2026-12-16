@@ -100,3 +100,6 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowRight') nextSlide();
   else if (e.key === 'Escape') closeImageModal();
 });
+// Exponer en window para los onclick inline del HTML
+window.openImageModal = openImageModal;
+window.closeImageModal = closeImageModal;
