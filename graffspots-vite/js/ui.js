@@ -43,7 +43,7 @@ export function renderSpotsList() {
       </div>
       ${(s.images && s.images.length > 0) ? `
         <div class="spot-images">
-          ${s.images.map(src => `<div class="spot-image" onclick="openImageModal('${s.id}')"><img src="${src}" alt="foto pieza"></div>`).join('')}
+          ${s.images.map(src => `<div class="spot-image" data-id="${s.id}"><img src="${src}" alt="foto pieza"></div>`).join('')}
         </div>` : ''}
       <div class="spot-actions">
         <button class="spot-btn edit" data-id="${s.id}" title="Editar">✎</button>
@@ -58,8 +58,8 @@ export function renderSpotsList() {
       maybeOpenSidebar();
     }
   });
-  list.querySelectorAll('.spot-btn.edit').forEach(b => b.onclick = e => { e.stopPropagation(); openEditModal(e.target.dataset.id); });
-  list.querySelectorAll('.spot-btn.delete').forEach(b => b.onclick = e => { e.stopPropagation(); deleteSpotConfirm(e.target.dataset.id); });
+  list.querySelectorAll('.spot-btn.edit').forEach(b => b.onclick = e => { e.stopPropagation(); openEditModal(b.dataset.id); });
+  list.querySelectorAll('.spot-btn.delete').forEach(b => b.onclick = e => { e.stopPropagation(); deleteSpotConfirm(b.dataset.id); });
 }
 
 export function focusSpot(id) {
@@ -194,6 +194,16 @@ export function setupEventListeners() {
   document.getElementById('closeModal').onclick = closeModal;
   document.getElementById('cancelModal').onclick = closeModal;
   backdrop.onclick = e => { if (e.target === backdrop) closeModal(); };
+
+  // Delegación para botones dentro de popups de Leaflet (Editar/Borrar/fotos)
+  document.addEventListener('click', e => {
+    const pEdit = e.target.closest('.popup-btn.edit');
+    if (pEdit) { openEditModal(pEdit.dataset.id); return; }
+    const pDel = e.target.closest('.popup-btn.delete');
+    if (pDel) { deleteSpotConfirm(pDel.dataset.id); return; }
+    const pImg = e.target.closest('.popup-image');
+    if (pImg) { openImageModal(pImg.dataset.id); return; }
+  });
   
   // Map click - only for picking location when not using addBtn
   getMap().on('click', e => {
@@ -261,7 +271,17 @@ export function setupEventListeners() {
       document.getElementById('coords').textContent = 'Aún no has marcado una ubicación en el mapa.';
       document.getElementById('submitSpot').textContent = '＋ &nbsp; Publicar spot';
     } catch (err) {
-      showToast(err.message, true);
+      console.error('[Submit spot] Error:', err);
+      const msg = String(err.message || '');
+      if (/permission denied|row-level security/i.test(msg)) {
+        showToast('Sin permisos en Supabase: aplica el SQL de permisos (supabase-schema.sql) en Supabase → SQL Editor', true);
+      } else if (/too large|row is too big|payload/i.test(msg)) {
+        showToast('Las fotos pesan demasiado. Usa menos imágenes o más pequeñas.', true);
+      } else {
+        showToast(msg, true);
+      }
+      button.disabled = false;
+      return;
     } finally {
       button.disabled = !picked;
     }

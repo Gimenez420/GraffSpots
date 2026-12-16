@@ -41,6 +41,15 @@ window.addEventListener('unhandledrejection', function(e) {
 console.log('GraffSpots bundle loaded');
 `;
 
+// Funciones que se usan desde HTML inline (onclick/onchange) o en strings generados:
+// deben exponerse en window para ser accesibles.
+const globalExports = [
+  'handleImageSelect',
+  'removeImage',
+  'openImageModal',
+  'closeImageModal'
+];
+
 for (const mod of modules) {
   const content = fs.readFileSync(path.join(__dirname, mod), 'utf8');
   // Remove all import/export statements (single and multi-line)
@@ -54,6 +63,10 @@ for (const mod of modules) {
     .replace(/export\s+default\s+/gm, '');
   code += '// ===== ' + mod + ' =====\n' + cleaned + '\n\n';
 }
+
+// Exponer en window las funciones usadas por handlers inline del HTML
+code += '// ===== EXPOSICIÓN GLOBAL DE FUNCIONES =====\n';
+code += `try {\n${globalExports.map(fn => `  if (typeof ${fn} === 'function') window.${fn} = ${fn};`).join('\n')}\n} catch (e) { console.error('Error exponiendo globales:', e); }\n\n`;
 
 code += '})();\n';
 

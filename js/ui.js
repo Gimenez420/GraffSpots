@@ -42,7 +42,7 @@ export function renderSpotsList() {
       </div>
       ${(s.images && s.images.length > 0) ? `
         <div class="spot-images">
-          ${s.images.map(src => `<div class="spot-image" onclick="openImageModal('${s.id}')"><img src="${src}" alt="foto pieza"></div>`).join('')}
+          ${s.images.map(src => `<div class="spot-image" data-id="${s.id}"><img src="${src}" alt="foto pieza"></div>`).join('')}
         </div>` : ''}
       <div class="spot-actions">
         <button class="spot-btn edit" data-id="${s.id}" title="Editar">✎</button>
@@ -57,14 +57,15 @@ export function renderSpotsList() {
       maybeOpenSidebar();
     }
   });
-  list.querySelectorAll('.spot-btn.edit').forEach(b => b.onclick = e => { e.stopPropagation(); openEditModal(e.target.dataset.id); });
-  list.querySelectorAll('.spot-btn.delete').forEach(b => b.onclick = e => { e.stopPropagation(); deleteSpotConfirm(e.target.dataset.id); });
+  list.querySelectorAll('.spot-btn.edit').forEach(b => b.onclick = e => { e.stopPropagation(); openEditModal(b.dataset.id); });
+  list.querySelectorAll('.spot-btn.delete').forEach(b => b.onclick = e => { e.stopPropagation(); deleteSpotConfirm(b.dataset.id); });
 }
+
 
 export function focusSpot(id) {
   const s = spots.find(x => x.id === id);
   if (!s) return;
-  selected = id;
+  setSelected(id);
   renderSpotsList();
   flyTo([s.latitude, s.longitude], 16);
   markers.get(id)?.openPopup();
@@ -158,7 +159,7 @@ export async function deleteSpotConfirm(id) {
     await deleteSpot(id);
     spots.splice(spots.findIndex(s => s.id === id), 1);
     removeSpotMarker(id);
-    if (selected === id) selected = null;
+    if (selected === id) setSelected(null);
     renderSpotsList();
     showToast('Spot borrado');
   } catch (err) {
@@ -179,6 +180,16 @@ export function setupEventListeners() {
   document.getElementById('closeModal').onclick = closeModal;
   document.getElementById('cancelModal').onclick = closeModal;
   backdrop.onclick = e => { if (e.target === backdrop) closeModal(); };
+
+  // Delegación para botones dentro de popups de Leaflet (Editar/Borrar/fotos)
+  document.addEventListener('click', e => {
+    const pEdit = e.target.closest('.popup-btn.edit');
+    if (pEdit) { openEditModal(pEdit.dataset.id); return; }
+    const pDel = e.target.closest('.popup-btn.delete');
+    if (pDel) { deleteSpotConfirm(pDel.dataset.id); return; }
+    const pImg = e.target.closest('.popup-image');
+    if (pImg) { openImageModal(pImg.dataset.id); return; }
+  });
   
   getMap().on('click', e => {
     if (window.innerWidth < 640) toggleSidebar(false);
@@ -226,11 +237,11 @@ export function setupEventListeners() {
         result = await createSpot(spot);
         spots.unshift({ id: result.id, name: result.name, address: result.address, latitude: result.latitude, longitude: result.longitude, completado: result.completado, mucha_afluencia: result.mucha_afluencia, policias: result.policias, images: result.images, createdAt: result.created_at });
         const marker = L.marker([result.latitude, result.longitude], { icon: markerIcon(result) }).addTo(getMap()).bindPopup(popupHtml(result));
-        marker.on('click', () => { selected = result.id; renderSpotsList(); });
+        marker.on('click', () => { setSelected(result.id); renderSpotsList(); });
         markers.set(result.id, marker);
         showToast('Spot guardado en Supabase ✳');
       }
-      selected = result.id;
+      setSelected(result.id);
       renderSpotsList();
       closeModal();
       e.target.reset();
@@ -238,7 +249,17 @@ export function setupEventListeners() {
       document.getElementById('coords').textContent = 'Aún no has marcado una ubicación en el mapa.';
       document.getElementById('submitSpot').textContent = '＋ &nbsp; Publicar spot';
     } catch (err) {
-      showToast(err.message, true);
+      console.error('[Submit spot] Error:', err);
+      const msg = String(err.message || '');
+      if (/permission denied|row-level security/i.test(msg)) {
+        showToast('Sin permisos en Supabase: aplica el SQL de permisos (supabase-schema.sql) en Supabase → SQL Editor', true);
+      } else if (/too large|row is too big|payload/i.test(msg)) {
+        showToast('Las fotos pesan demasiado. Usa menos imágenes o más pequeñas.', true);
+      } else {
+        showToast(msg, true);
+      }
+      button.disabled = false; // reactivar para poder reintentar sin cerrar el modal
+      return; // NO cerrar el modal ni perder los datos introducidos
     } finally {
       button.disabled = !picked;
     }

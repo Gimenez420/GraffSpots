@@ -60,6 +60,8 @@ function pushSelectedImage(img) { selectedImages.push(img); }
 function spliceSelectedImages(index, count) { selectedImages.splice(index, count); }
 function setLocationPermissionDenied(val) { locationPermissionDenied = val; }
 function setLocationRequested(val) { locationRequested = val; }
+function getSelectedImages() { return selectedImages; }
+
 
 // ===== js/supabase-client.js =====
 // ===== CLIENTE SUPABASE =====
@@ -180,7 +182,7 @@ function popupHtml(s) {
   if (s.mucha_afluencia) flags.push('<span class="flag afluencia on">⚠ AFLUENCIA</span>');
   if (s.policias) flags.push('<span class="flag policias on">👮 POLICÍAS</span>');
   const images = (s.images && s.images.length > 0)
-    ? `<div class="popup-images">${s.images.map((src, i) => `<div class="popup-image" onclick="openImageModal('${s.id}')"><img src="${src}" alt="foto pieza"></div>`).join('')}</div>`
+    ? `<div class="popup-images">${s.images.map((src, i) => `<div class="popup-image" data-id="${s.id}"><img src="${src}" alt="foto pieza"></div>`).join('')}</div>`
     : '';
   return `<div class="popup-title">${esc(s.name)}</div><div class="popup-sub">${esc(s.address)}</div><div class="popup-flags">${flags.join('') || '<span style="color:var(--muted)">Sin flags</span>'}</div>${images}<div class="popup-actions"><button class="popup-btn edit" data-id="${s.id}">✎ Editar</button><button class="popup-btn delete" data-id="${s.id}">🗑 Borrar</button></div>`;
 }
@@ -369,44 +371,100 @@ function applySavedLocation() {
 
 // ===== js/images.js =====
 // ===== MANEJO DE IMÁGENES =====
+const MAX_IMAGES = 5;
+const MAX_BASE64_LEN = 1_500_000; // ~1.5MB por imagen en base64 (evita saturar Supabase)
+
 function fileToBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);
-    reader.onerror = reject;
+    reader.onerror = () => reject(new Error('No se pudo leer el archivo'));
     reader.readAsDataURL(file);
   });
 }
 
-async function handleImageSelect(input) {
-  const files = Array.from(input.files);
-  if (files.length === 0) return;
-  if (selectedImages.length + files.length > 5) {
-    showToast('Máximo 5 imágenes por spot', true);
-    input.value = '';
-    return;
-  }
-  for (const file of files) {
-    if (!file.type.startsWith('image/')) continue;
+// Redimensiona la imagen con canvas para que quepa en móvil (fotos de cámara pesan mucho)
+function compressImage(dataUrl, maxDim = 1280, quality = 0.7) {
+  return new Promise((resolve) => {
     try {
-      const base64 = await fileToBase64(file);
-      pushSelectedImage(base64);
-      renderImagePreview();
+      const img = new Image();
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        try {
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        } catch (e) {
+          resolve(dataUrl);
+        }
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
     } catch (e) {
-      console.error('Error leyendo imagen:', e);
+      resolve(dataUrl);
     }
+  });
+}
+
+async function handleImageSelect(input) {
+  try {
+    const files = Array.from(input.files || []);
+    if (files.length === 0) return;
+    const current = getSelectedImages();
+    if (current.length + files.length > MAX_IMAGES) {
+      showToast(`Máximo ${MAX_IMAGES} imágenes por spot`, true);
+      input.value = '';
+      return;
+    }
+    for (const file of files) {
+      if (!file.type.startsWith('image/')) continue;
+      try {
+        const raw = await fileToBase64(file);
+        const compressed = await compressImage(raw);
+        if (compressed.length > MAX_BASE64_LEN) {
+          showToast('Imagen demasiado grande, elige una más pequeña', true);
+          continue;
+        }
+        pushSelectedImage(compressed);
+        renderImagePreview();
+      } catch (e) {
+        console.error('Error leyendo imagen:', e);
+        showToast('Error al leer una imagen', true);
+      }
+    }
+    input.value = '';
+  } catch (e) {
+    console.error('handleImageSelect error:', e);
+    showToast('Error al añadir fotos: ' + e.message, true);
   }
-  input.value = '';
 }
 
 function renderImagePreview() {
   const container = document.getElementById('imagePreview');
-  container.innerHTML = selectedImages.map((src, i) => `
+  if (!container) return;
+  const images = getSelectedImages();
+  container.innerHTML = images.map((src, i) => `
     <div class="image-preview-item">
       <img src="${src}" alt="preview">
-      <button type="button" onclick="removeImage(${i})">×</button>
+      <button type="button" data-index="${i}">×</button>
     </div>
   `).join('');
+  // Listeners directos (sin depender de handlers inline globales)
+  container.querySelectorAll('button[data-index]').forEach(btn => {
+    btn.onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      removeImage(parseInt(btn.dataset.index, 10));
+    };
+  });
 }
 
 function removeImage(index) {
@@ -418,6 +476,15 @@ function clearSelectedImages() {
   setSelectedImages([]);
   renderImagePreview();
 }
+
+{ fileToBase64, compressImage, handleImageSelect, renderImagePreview, removeImage, clearSelectedImages };
+
+// Exposición global para handlers inline del HTML (onchange="handleImageSelect(this)")
+if (typeof window !== 'undefined') {
+  window.handleImageSelect = handleImageSelect;
+  window.removeImage = removeImage;
+}
+
 
 // ===== js/image-viewer.js =====
 // ===== IMAGE VIEWER MODAL: Carrusel full-screen =====
@@ -553,7 +620,7 @@ function renderSpotsList() {
       </div>
       ${(s.images && s.images.length > 0) ? `
         <div class="spot-images">
-          ${s.images.map(src => `<div class="spot-image" onclick="openImageModal('${s.id}')"><img src="${src}" alt="foto pieza"></div>`).join('')}
+          ${s.images.map(src => `<div class="spot-image" data-id="${s.id}"><img src="${src}" alt="foto pieza"></div>`).join('')}
         </div>` : ''}
       <div class="spot-actions">
         <button class="spot-btn edit" data-id="${s.id}" title="Editar">✎</button>
@@ -568,14 +635,15 @@ function renderSpotsList() {
       maybeOpenSidebar();
     }
   });
-  list.querySelectorAll('.spot-btn.edit').forEach(b => b.onclick = e => { e.stopPropagation(); openEditModal(e.target.dataset.id); });
-  list.querySelectorAll('.spot-btn.delete').forEach(b => b.onclick = e => { e.stopPropagation(); deleteSpotConfirm(e.target.dataset.id); });
+  list.querySelectorAll('.spot-btn.edit').forEach(b => b.onclick = e => { e.stopPropagation(); openEditModal(b.dataset.id); });
+  list.querySelectorAll('.spot-btn.delete').forEach(b => b.onclick = e => { e.stopPropagation(); deleteSpotConfirm(b.dataset.id); });
 }
+
 
 function focusSpot(id) {
   const s = spots.find(x => x.id === id);
   if (!s) return;
-  selected = id;
+  setSelected(id);
   renderSpotsList();
   flyTo([s.latitude, s.longitude], 16);
   markers.get(id)?.openPopup();
@@ -669,7 +737,7 @@ async function deleteSpotConfirm(id) {
     await deleteSpot(id);
     spots.splice(spots.findIndex(s => s.id === id), 1);
     removeSpotMarker(id);
-    if (selected === id) selected = null;
+    if (selected === id) setSelected(null);
     renderSpotsList();
     showToast('Spot borrado');
   } catch (err) {
@@ -690,6 +758,16 @@ function setupEventListeners() {
   document.getElementById('closeModal').onclick = closeModal;
   document.getElementById('cancelModal').onclick = closeModal;
   backdrop.onclick = e => { if (e.target === backdrop) closeModal(); };
+
+  // Delegación para botones dentro de popups de Leaflet (Editar/Borrar/fotos)
+  document.addEventListener('click', e => {
+    const pEdit = e.target.closest('.popup-btn.edit');
+    if (pEdit) { openEditModal(pEdit.dataset.id); return; }
+    const pDel = e.target.closest('.popup-btn.delete');
+    if (pDel) { deleteSpotConfirm(pDel.dataset.id); return; }
+    const pImg = e.target.closest('.popup-image');
+    if (pImg) { openImageModal(pImg.dataset.id); return; }
+  });
   
   getMap().on('click', e => {
     if (window.innerWidth < 640) toggleSidebar(false);
@@ -737,11 +815,11 @@ function setupEventListeners() {
         result = await createSpot(spot);
         spots.unshift({ id: result.id, name: result.name, address: result.address, latitude: result.latitude, longitude: result.longitude, completado: result.completado, mucha_afluencia: result.mucha_afluencia, policias: result.policias, images: result.images, createdAt: result.created_at });
         const marker = L.marker([result.latitude, result.longitude], { icon: markerIcon(result) }).addTo(getMap()).bindPopup(popupHtml(result));
-        marker.on('click', () => { selected = result.id; renderSpotsList(); });
+        marker.on('click', () => { setSelected(result.id); renderSpotsList(); });
         markers.set(result.id, marker);
         showToast('Spot guardado en Supabase ✳');
       }
-      selected = result.id;
+      setSelected(result.id);
       renderSpotsList();
       closeModal();
       e.target.reset();
@@ -749,7 +827,17 @@ function setupEventListeners() {
       document.getElementById('coords').textContent = 'Aún no has marcado una ubicación en el mapa.';
       document.getElementById('submitSpot').textContent = '＋ &nbsp; Publicar spot';
     } catch (err) {
-      showToast(err.message, true);
+      console.error('[Submit spot] Error:', err);
+      const msg = String(err.message || '');
+      if (/permission denied|row-level security/i.test(msg)) {
+        showToast('Sin permisos en Supabase: aplica el SQL de permisos (supabase-schema.sql) en Supabase → SQL Editor', true);
+      } else if (/too large|row is too big|payload/i.test(msg)) {
+        showToast('Las fotos pesan demasiado. Usa menos imágenes o más pequeñas.', true);
+      } else {
+        showToast(msg, true);
+      }
+      button.disabled = false; // reactivar para poder reintentar sin cerrar el modal
+      return; // NO cerrar el modal ni perder los datos introducidos
     } finally {
       button.disabled = !picked;
     }
@@ -817,5 +905,13 @@ async function init() {
 }
 
 document.addEventListener('DOMContentLoaded', init);
+
+// ===== EXPOSICIÓN GLOBAL DE FUNCIONES =====
+try {
+  if (typeof handleImageSelect === 'function') window.handleImageSelect = handleImageSelect;
+  if (typeof removeImage === 'function') window.removeImage = removeImage;
+  if (typeof openImageModal === 'function') window.openImageModal = openImageModal;
+  if (typeof closeImageModal === 'function') window.closeImageModal = closeImageModal;
+} catch (e) { console.error('Error exponiendo globales:', e); }
 
 })();

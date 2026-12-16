@@ -31,3 +31,4 @@ export function pushSelectedImage(img) { selectedImages.push(img); }
 export function spliceSelectedImages(index, count) { selectedImages.splice(index, count); }
 export function setLocationPermissionDenied(val) { locationPermissionDenied = val; }
 export function setLocationRequested(val) { locationRequested = val; }
+export function getSelectedImages() { return selectedImages; }
