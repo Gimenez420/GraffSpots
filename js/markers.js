@@ -23,7 +23,7 @@ export function popupHtml(s) {
   if (s.mucha_afluencia) flags.push('<span class="flag afluencia on">⚠ AFLUENCIA</span>');
   if (s.policias) flags.push('<span class="flag policias on">👮 POLICÍAS</span>');
   const images = (s.images && s.images.length > 0)
-    ? `<div class="popup-images">${s.images.map((src, i) => `<div class="popup-image" onclick="openImageModal('${s.id}')"><img src="${src}" alt="foto pieza"></div>`).join('')}</div>`
+    ? `<div class="popup-images">${s.images.map((src, i) => `<div class="popup-image" data-id="${s.id}"><img src="${src}" alt="foto pieza"></div>`).join('')}</div>`
     : '';
   return `<div class="popup-title">${esc(s.name)}</div><div class="popup-sub">${esc(s.address)}</div><div class="popup-flags">${flags.join('') || '<span style="color:var(--muted)">Sin flags</span>'}</div>${images}<div class="popup-actions"><button class="popup-btn edit" data-id="${s.id}">✎ Editar</button><button class="popup-btn delete" data-id="${s.id}">🗑 Borrar</button></div>`;
 }
